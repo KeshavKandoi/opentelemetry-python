@@ -35,6 +35,7 @@ Original validation snapshots were captured on the working trees corresponding t
 | Which build did each measurement use? | [Benchmarks, replay, and raw summaries](BENCHMARKS.md) |
 | How can I check it locally? | [Reproduction](REPRODUCTION.md) |
 | Final replay, keep-alive k6, 5-round & gate data | [final_validation.json](final_validation.json) |
+| Bottleneck attribution & 68-run randomized stress | [bottleneck_and_stress.json](bottleneck_and_stress.json) |
 
 ## Remaining limits
 

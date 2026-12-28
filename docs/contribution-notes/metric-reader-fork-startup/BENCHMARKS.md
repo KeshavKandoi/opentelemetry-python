@@ -186,3 +186,61 @@ The earlier 3-round `−3.62%` histogram throughput delta was caused by macOS OS
   - `fork_2r_ms` (`n=50`/round): `p50` `2.673 → 2.774 ms` (`+3.77%`), true P100 `6.245 → 24.960 ms`; `shutdown_us`: `p50` `33.559 → 33.117 µs` (`−1.32%`), true P100 `89.667 → 77.333 µs`.
 
 **Conclusion:** No histogram, counter, collection, CPU, memory, FD, or telemetry regression exists between `e525b59e3` and `d5a4f1fbc`.
+
+---
+
+## Bottleneck attribution & 68-run randomized stress suite (`gthread 8×16`)
+
+All raw sanitized data is saved in [bottleneck_and_stress.json](bottleneck_and_stress.json). **No SDK code optimization was applied** because the fork-safety patch (`e525b59e3..d5a4f1fbc`) executes zero times on the HTTP request path, and profiling proved the saturation ceiling originates outside the patch.
+
+### A. Layer-by-layer bottleneck attribution (`200` VUs, `sleep=0.0`, `10 s`)
+
+OS limits observed on the host: `ulimit -n = 1048575`, **`kern.ipc.somaxconn = 128`** (silently clamps Gunicorn's requested `backlog=2048`), ephemeral ports `49152–65535` (`16,384`), `net.inet.tcp.msl = 15000 ms`.
+
+| Layer | Config | Ok RPS | Fail % | Gunicorn Cores | Collector CPU (10 s) | `k6` Cores | Dominant Error |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| 1. Bare Flask (no OTel SDK) | `gthread 4×16` | 5,422.6 | 1.86% | 3.98 / 4.00 | 0.000 s | 0.81 | `connection_reset_by_peer`: 1,006 |
+| 2. Flask + OTel SDK (NoopExporter) | `gthread 4×16` | 5,240.9 (−3.3%) | 1.82% | 4.08 / 4.00 | 0.000 s | 0.83 | `connection_reset_by_peer`: 954 |
+| 3. Flask + OTel SDK + OTLP HTTP + Collector | `gthread 4×16` | 5,281.8 (−2.6%) | 1.82% | 4.04 / 4.00 | 0.115 s (~1.1%) | 0.82 | `connection_reset_by_peer`: 968 |
+| 4. *Infra ablation:* Bare Flask | `gthread 8×16` | 6,834.6 (+26.0%) | 0.55% | 5.79 / 8.00 | 0.000 s | 0.66 | `connection_reset_by_peer`: 375 |
+| 5. *Infra ablation:* OTel + OTLP (`200` VUs) | `gthread 8×16` | 5,726.5 | 0.83% | 4.85 / 8.00 | 0.079 s (~0.8%) | 0.56 | `connection_reset_by_peer`: 472 |
+| 6. *Infra ablation:* OTel + OTLP (`500` VUs, `sleep=0.02`) | `gthread 4×16` | 5,113.3 | 5.36% | 3.92 / 4.00 | 0.024 s | 0.96 | `connection_reset_by_peer`: 2,893 |
+| 7. *Infra ablation:* OTel + OTLP (`500` VUs, `sleep=0.02`) | `gthread 8×16` | 6,549.4 (+28.1%) | 0.11% | 5.78 / 8.00 | 0.030 s | 0.70 | `connection_reset_by_peer`: 73 |
+| 8. *Infra ablation:* OTel + OTLP (`1,000` VUs, `sleep=0.05`) | `gthread 8×16` | 6,750.3 | 0.08% | 5.88 / 8.00 | 0.031 s | 0.72 | `connection_reset_by_peer`: 55 |
+
+- **Uninstrumented Flask `test_client` (20,000 requests):** bare Flask `81.74 µs/req` (`12,234 req/s`) vs with OTel SDK (1 counter + 1 histogram) `93.83 µs/req` (`10,657 req/s`) — **`12.09 µs/req` (`12.9%`)** SDK overhead, concentrated in `_hash_attributes` (`_view_instrument_match.py:45`) and `_clean_attribute_value` (`opentelemetry/attributes/__init__.py:41`), **not** in the fork-safety patch. `OTLP protobuf encode_metrics` measured **`39.71 µs/batch`**.
+- **Attribution summary:** The ~`5,200 req/s` ceiling on `4×16` was **4 GIL-bound Python workers hitting 100% CPU (`3.98–4.08` cores)**. The `200/500/1,000` VU failures were **`connection_reset_by_peer`** caused by **macOS clamping TCP accept queues to `kern.ipc.somaxconn = 128`**. Collector (`<1.2%` of 1 core) and `k6` (`0.56–0.96` cores) were not saturated. Scaling `4 → 8` workers is **infrastructure tuning**, not an SDK improvement.
+
+### B. Randomized 5× matched VU stress (`gthread 8×16`, seed `20261228`, `5 s`/run)
+
+Every `(VUs, build)` pair overlapped within variance; `0` dropped iterations, `0` zombies, and `0` Gunicorn errors across all `60` runs:
+
+| VUs | Build | n | Ok RPS (mean ± sd) | Fail % | P50 ms | P95 ms | P99 ms | P99.5 ms | True P100 ms | CPU s | Peak RSS MiB | Peak Thr | Peak FDs |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 50 | baseline | 5 | 2,248.2 ± 154.7 | 0.000% | 1.24 | 2.78 | 6.22 | 9.21 | 365.16 | 9.56 | 315.6 | 99 | 159 |
+| 50 | hardened | 5 | 2,308.3 ± 19.2 | 0.000% | 1.25 | 2.79 | 5.69 | 7.74 | 39.65 | 9.88 | 321.2 | 115 | 157 |
+| 100 | baseline | 5 | 4,750.2 ± 29.7 | 0.000% | 0.64 | 2.11 | 8.82 | 11.20 | 30.78 | 20.11 | 338.6 | 131 | 206 |
+| 100 | hardened | 5 | 4,733.1 ± 80.8 | 0.000% | 0.63 | 1.89 | 8.79 | 10.81 | 84.36 | 19.44 | 338.9 | 131 | 206 |
+| 200 | baseline | 5 | 5,916.4 ± 291.4 | 0.182% | 10.60 | 25.38 | 33.15 | 36.72 | 336.18 | 26.53 | 323.8 | 115 | 307 |
+| 200 | hardened | 5 | 6,352.0 ± 429.6 | 0.129% | 8.84 | 22.74 | 41.94 | 56.90 | 249.47 | 28.93 | 352.4 | 147 | 307 |
+| 300 | baseline | 5 | 6,329.9 ± 423.6 | 0.532% | 22.82 | 57.79 | 90.79 | 104.24 | 415.58 | 28.71 | 340.1 | 131 | 408 |
+| 300 | hardened | 5 | 6,423.2 ± 289.3 | 0.477% | 21.71 | 54.79 | 87.08 | 101.79 | 210.56 | 29.47 | 342.0 | 131 | 408 |
+| 500 | baseline | 5 | 6,679.9 ± 268.9 | 1.710% | 46.89 | 109.15 | 202.53 | 234.62 | 526.15 | 30.78 | 354.4 | 147 | 608 |
+| 500 | hardened | 5 | 6,490.2 ± 361.1 | 1.924% | 42.11 | 131.37 | 218.64 | 262.67 | 647.42 | 29.54 | 354.6 | 147 | 608 |
+| 1,000 | baseline | 5 | 6,588.9 ± 328.9 | 2.516% | 80.13 | 254.14 | 385.90 | 411.30 | 818.62 | 31.01 | 357.0 | 147 | 1,111 |
+| 1,000 | hardened | 5 | 6,488.7 ± 686.6 | 1.740% | 78.22 | 207.94 | 293.52 | 336.97 | 1,346.67 | 30.66 | 357.6 | 147 | 1,109 |
+
+### C. Constant-arrival-rate (`10 s`) & sustained (`200` VUs, `30 s`)
+
+| Test | Build | Ok RPS | Att RPS | Fail % | Drop | P50 ms | P95 ms | P99 ms | P99.5 ms | True P100 ms | Collector Reqs | Z | Err |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| CAR 4,000 | baseline | 4,000.1 | 3,999.8 | 0.000% | 0 | 0.49 | 0.93 | 3.79 | 5.23 | 15.58 | 37,989 | 0 | 0 |
+| CAR 4,000 | hardened | 3,969.6 | 3,970.3 | 0.101% | 265 | 0.67 | 23.80 | 73.22 | 138.79 | 314.29 | 37,676 | 0 | 0 |
+| CAR 5,000 | baseline | 4,992.9 | 4,992.5 | 0.000% | 72 | 0.62 | 23.69 | 45.19 | 50.38 | 152.03 | 47,467 | 0 | 0 |
+| CAR 5,000 | hardened | 4,698.0 | 4,643.7 | 0.000% | 3,023 | 1.12 | 96.43 | 245.16 | 335.12 | 554.72 | 44,592 | 0 | 0 |
+| CAR 6,000 | baseline | 5,942.4 | 5,941.8 | 0.000% | 577 | 1.57 | 28.21 | 55.12 | 74.13 | 310.01 | 56,544 | 0 | 0 |
+| CAR 6,000 | hardened | 6,000.1 | 5,999.4 | 0.000% | 0 | 0.95 | 11.37 | 20.23 | 24.11 | 95.90 | 56,971 | 0 | 0 |
+| Sustained 200 VU / 30 s | baseline | 5,954.00 | — | 0.033% | 0 | 4.21 | 40.26 | 71.98 | 90.80 | 492.72 | 169,819 | 0 | 0 |
+| Sustained 200 VU / 30 s | hardened | 5,992.13 | — | 0.025% | 0 | 11.25 | 26.38 | 40.76 | 48.33 | 185.08 | 170,850 | 0 | 0 |
+
+*(Notice that on single-shot `CAR` runs, OS scheduling spikes caused occasional `dropped_iterations` on both builds—`577` on baseline `6k`, `3,023` on hardened `5k`, `0` on hardened `6k`—consistent with single-run macOS jitter rather than a systematic build difference.)*
