@@ -1,0 +1,128 @@
+# Benchmark evidence
+
+**The strongest signal was startup order.** The hardened reader first collected against the child lock in all five delayed-reset trials. The baseline reached the inherited lock in all five. The timings below describe local runs. They cannot establish a production speedup.
+
+## Comparison sets
+
+- **Microbenchmarks (`micro.json`, Tables below):** Compare PR #5788 baseline `e525b59e3d0b26258a690fc6383b6d1de542e201` against the **hardened branch (`d5a4f1fbcdae01e75c72940adfacb18c8f69c503`)**.
+- **k6 load tests (`load.json`, k6 section below):** Compare PR #5788 baseline `e525b59e3d0b26258a690fc6383b6d1de542e201` against the **initial ordering patch (`b1b331f86ba0352d5f065c905c6b6d1a5b05d70e`)**, *prior* to lifecycle hardening. **No hardened-build k6 series was executed.** Avoid pooling the two campaigns.
+
+Apple M1 Pro, eight cores, 16 GiB RAM, macOS Darwin 27.2.0 arm64, CPython 3.12.13. The microbenchmark used three interleaved rounds per build. Each cell shows baseline → hardened and the percentage change from baseline. Values are arithmetic means of the saved round statistics. Percentiles use linear interpolation within a round. Max is the mean of round maxima. Individual extremes remain in [six sanitized round summaries](micro.json). Samples were retained as summaries only. The suite used fixed iteration counts and did not report overall wall duration.
+
+## Latency
+
+Times are in microseconds except the last four rows in milliseconds. Sample counts are per build per round. Small fork samples make P99 and P99.5 sensitive to a single slow child.
+
+| Operation | n | P50 | P95 | P99 | P99.5 | Max |
+| --- | --- | --- | --- | --- | --- | --- |
+| counter record us | 20000 | 4.417 → 4.375 (-0.94%) | 4.695 → 4.597 (-2.08%) | 10.195 → 9.069 (-11.04%) | 21.834 → 14.959 (-31.49%) | 234.667 → 129.681 (-44.74%) |
+| histogram record us | 20000 | 4.667 → 4.639 (-0.59%) | 4.972 → 4.986 (+0.29%) | 9.348 → 19.904 (+112.93%) | 18.556 → 30.055 (+61.97%) | 140.083 → 333.361 (+137.97%) |
+| collect us | 1000 | 10.070 → 9.917 (-1.52%) | 12.642 → 12.397 (-1.94%) | 41.267 → 40.559 (-1.72%) | 68.233 → 65.638 (-3.80%) | 121.639 → 149.778 (+23.13%) |
+| receive metrics noop us | 1000 | 0.611 → 0.611 (+0.00%) | 1.084 → 0.694 (-35.93%) | 1.224 → 1.684 (+37.55%) | 2.613 → 7.497 (+186.86%) | 25.444 → 42.014 (+65.12%) |
+| startup us | 100 | 197.173 → 172.305 (-12.61%) | 356.309 → 271.302 (-23.86%) | 502.032 → 312.458 (-37.76%) | 564.794 → 400.423 (-29.10%) | 627.556 → 488.389 (-22.18%) |
+| shutdown us | 100 | 33.723 → 27.118 (-19.59%) | 105.436 → 48.402 (-54.09%) | 181.684 → 66.873 (-63.19%) | 242.363 → 84.645 (-65.08%) | 303.042 → 102.417 (-66.20%) |
+| fork roundtrip ms (2 readers) | 50 | 4.764 → 3.181 (-33.22%) | 7.974 → 3.728 (-53.25%) | 15.487 → 4.135 (-73.30%) | 18.186 → 4.231 (-76.73%) | 20.884 → 4.327 (-79.28%) |
+| fork to child entry ms (2 readers) | 50 | 3.921 → 2.520 (-35.72%) | 6.809 → 2.823 (-58.55%) | 13.132 → 3.065 (-76.66%) | 15.352 → 3.111 (-79.74%) | 17.571 → 3.157 (-82.03%) |
+| fork roundtrip ms (8 readers) | 50 | 4.622 → 3.380 (-26.87%) | 6.313 → 4.332 (-31.38%) | 7.236 → 4.821 (-33.38%) | 7.349 → 4.968 (-32.39%) | 7.461 → 5.116 (-31.43%) |
+| fork to child entry ms (8 readers) | 50 | 3.720 → 2.623 (-29.49%) | 4.548 → 3.253 (-28.47%) | 5.041 → 3.792 (-24.78%) | 5.173 → 3.878 (-25.04%) | 5.305 → 3.963 (-25.31%) |
+
+
+## Throughput and resource use
+
+Each round timed 20,000 counter adds and 20,000 histogram records, 1,000 collections, 1,000 no-op receipts, 100 startups and shutdowns, 80,000 adds across eight threads and 50 forks per reader count. Rates include harness overhead.
+
+| Operation | Operations/s |
+| --- | --- |
+| counter record | 208,542.067 → 214,273.267 (+2.75%) |
+| histogram record | 198,954.167 → 191,760.067 (-3.62%) |
+| collect | 60,923.767 → 61,465.833 (+0.89%) |
+| mt8 counter | 211,470.633 → 217,771.633 (+2.98%) |
+
+Parent process CPU time in seconds per benchmark round averaged 0.844 → 0.816 (-3.28%). The harness did not record CPU utilization over wall time.
+
+| Readers | Child RSS MiB | Parent RSS before MiB | Parent RSS after MiB |
+| --- | --- | --- | --- |
+| 2 | 10.983 → 10.970 (-0.12%) | 31.847 → 32.163 (+0.99%) | 32.717 → 33.037 (+0.98%) |
+| 8 | 11.247 → 11.060 (-1.66%) | 33.047 → 33.487 (+1.33%) | 33.300 → 34.347 (+3.14%) |
+
+Both builds reported zero net descriptor change, zero zombies and one parent thread after shutdown. RSS uses 2²⁰ bytes per MiB.
+
+| Distinct series | RSS growth MiB | Collection ms |
+| --- | --- | --- |
+| 100 | 0.030 → 0.030 (+0.00%) | 0.189 → 0.196 (+3.89%) |
+| 1000 | 0.607 → 0.743 (+22.53%) | 1.480 → 1.487 (+0.52%) |
+| 5000 | 7.420 → 7.207 (-2.88%) | 7.324 → 7.320 (-0.05%) |
+
+Fork medians fell in this sample, while histogram throughput fell and several high percentiles rose. The original reports rounded inputs and sometimes used different labels. These tables use the supplied round JSON. The number of trials and variation across rounds preclude a stable tail-latency claim.
+
+## k6 integration traffic
+
+| Scenario | Virtual users | Target time |
+| --- | --- | --- |
+| Smoke | 1 | 5 s |
+| Normal | 10 | 10 s |
+| Increasing | 1 → 10 → 50 → 50 → 10 | 4 + 6 + 4 + 4 s |
+| Stress and retry | 100 | 10 s each |
+| Sustained | 50 | 20 s |
+| Restart | 20, HUP at 5 s | 14 s |
+
+The [runner](replay/run_k6_suite.py) measures the duration of the k6 subprocess including startup and summary writing. RPS comes directly from the k6 rate. Summary duration and k6 active time differ. Stop measures the wait for Gunicorn to exit after termination. The accompanying JSON preserves P90 and average HTTP latency as well as the table fields.
+
+This is synthetic traffic on loopback using a real Flask application, four preloaded Gunicorn workers, OTLP HTTP cumulative export every second and a local Collector. There are no production requests. The [workload](replay/load_test.js) chooses 70% GET /api/items, 25% POST /api/work and 5% GET /health with a 50 ms pause. Health requests are excluded from the application request counter. The script and collector summaries take precedence over historical route labels.
+
+B denotes the PR baseline and P the initial ordering patch. Each row is one run. Durations are observed seconds. Latencies and shutdown are milliseconds. Changes compare the paired run within the same batch. Rates count attempted requests including failures.
+
+| Run | s | Requests | Failed | Fail % | RPS | P50 | P95 | P99 | P99.5 | Max | Stop |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| smoke B | 5.566 | 86 | 0 | 0.0 | 17.18 | 2.409 | 4.456 | 38.839 | 128.302 | 217.765 | 293.09 |
+| smoke P | 5.502 | 92 | 0 | 0.0 | 18.21 | 2.229 | 4.554 | 8.497 | 8.674 | 8.851 | 279.85 |
+| normal B | 10.494 | 1820 | 0 | 0.0 | 181.85 | 2.699 | 5.613 | 6.745 | 7.582 | 13.404 | 289.87 |
+| normal P | 10.507 | 1800 | 0 | 0.0 | 179.71 | 3.066 | 5.837 | 7.403 | 8.217 | 13.701 | 288.77 |
+| increasing B | 18.505 | 9850 | 0 | 0.0 | 546.79 | 1.584 | 5.223 | 7.374 | 9.01 | 40.924 | 292.47 |
+| increasing P | 18.484 | 9847 | 688 | 6.987 | 545.97 | 1.383 | 4.396 | 7.388 | 9.792 | 36.089 | 287.46 |
+| stress B | 10.237 | 17641 | 1035 | 5.867 | 1754.81 | 1.259 | 4.194 | 9.625 | 13.756 | 97.563 | 1250.57 |
+| stress P | startup failed | — | — | — | — | — | — | — | — | — | — |
+| sustained B | 20.221 | 18539 | 1861 | 10.038 | 924.1 | 1.529 | 3.084 | 7.336 | 11.585 | 113.295 | 7789.51 |
+| sustained P | 20.26 | 18533 | 1889 | 10.193 | 923.86 | 1.56 | 3.503 | 9.909 | 14.711 | 45.146 | 286.11 |
+| restart B | 14.621 | 5092 | 0 | 0.0 | 363.08 | 2.745 | 6.75 | 9.838 | 17.526 | 30.009 | 290.68 |
+| restart P | 14.501 | 5120 | 0 | 0.0 | 365.31 | 2.511 | 6.438 | 8.682 | 13.064 | 24.379 | 280.87 |
+| stress retry B | 10.706 | 17686 | 1040 | 5.88 | 1756.11 | 1.256 | 3.855 | 11.676 | 13.453 | 558.402 | 292.15 |
+| stress retry P | 10.18 | 7426 | 7414 | 99.838 | 737.83 | 0.0 | 0.0 | 0.0 | 0.0 | 96.94 | 4650.51 |
+
+The stress retry recorded only 12 requests without HTTP failure on the patched side. Zero percentiles include failed dials. The first patched stress attempt never reached readiness (`gunicorn_not_ready`). When diagnosed separately in isolation on port `8311` (not saved in `load.json`), the initial patch completed `17,648` requests at `1,744.93 rps`, `p50=1.153 ms`, `p99=25.51 ms`, `5.00%` failed requests, with an empty Gunicorn error log and k6 warnings reporting `dial tcp 127.0.0.1:8311: connect: can't assign requested address`. Because default macOS exposes ~16,384 ephemeral loopback ports (`49152–65535`) with `TIME_WAIT` retention and Gunicorn sync workers default to `Connection: close`, rapid back-to-back runs exceeding ~16k connections exhaust local ephemeral ports. An earlier 2-worker run (`sleep(0.01)`) similarly saturated loopback (~1,000–1,250 rps, 33%–54% failures on both builds) before being adjusted to 4 workers and `sleep(0.05)`.
+
+| Run | Idle MiB | Mean MiB | Peak MiB | CPU s | CPU % estimate | Peak threads | Peak FDs | Collector count |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| smoke B | 119.31 | 150.82 | 153.95 | 0.323 | 5.8 | 11 | 46 | 79 |
+| smoke P | 119.23 | 166.24 | 167.73 | 0.366 | 6.65 | 11 | 45 | 90 |
+| normal B | 119.42 | 161.44 | 167.66 | 2.671 | 25.45 | 11 | 51 | 1722 |
+| normal P | 119.62 | 165.44 | 172.69 | 3.206 | 30.51 | 11 | 49 | 1731 |
+| increasing B | 119.27 | 162.18 | 181.34 | 10.372 | 56.05 | 11 | 50 | 9341 |
+| increasing P | 119.39 | 167.42 | 184.64 | 9.839 | 53.23 | 11 | 49 | 8730 |
+| stress B | 119.38 | 182.87 | 191.83 | 12.002 | 117.24 | 11 | 51 | 15801 |
+| sustained B | 133.8 | 175.73 | 187.83 | 14.935 | 73.86 | 11 | 50 | 15844 |
+| sustained P | 119.23 | 179.86 | 195.53 | 15.375 | 75.89 | 11 | 50 | 15834 |
+| restart B | 124.0 | 155.63 | 261.52 | 4.34 | 29.68 | 15 | 72 | 4842 |
+| restart P | 119.05 | 161.61 | 196.81 | 4.063 | 28.02 | 14 | 61 | 4856 |
+| stress retry B | 119.12 | 181.66 | 189.73 | 12.2 | 113.95 | 11 | 50 | 15874 |
+| stress retry P | 119.58 | 152.73 | 154.8 | 0.079 | 0.78 | 11 | 43 | 11 |
+
+CPU % estimates use 100 × sampled Gunicorn process-tree CPU seconds / recorded k6 duration, where 100% approximates one core. Process sampling extends beyond request generation and worker replacement can remove CPU history. These estimates are not host utilization measurements. Summed RSS can double-count shared pages. Collector counts are cumulative metric totals, not a delivery ratio. [Sanitized k6 summaries](load.json) retain the two batches and stress retry in order.
+
+| Scenario | RPS Δ | P50 Δ | P95 Δ | P99 Δ | P99.5 Δ | Max Δ | Stop Δ | CPU s Δ | Peak RSS Δ |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| smoke | +6.00% | -7.47% | +2.20% | -78.12% | -93.24% | -95.94% | -4.52% | +13.31% | +8.95% |
+| normal | -1.18% | +13.60% | +3.99% | +9.76% | +8.38% | +2.22% | -0.38% | +20.03% | +3.00% |
+| increasing | -0.15% | -12.69% | -15.83% | +0.19% | +8.68% | -11.81% | -1.71% | -5.14% | +1.82% |
+| sustained | -0.03% | +2.03% | +13.59% | +35.07% | +26.98% | -60.15% | -96.33% | +2.95% | +4.10% |
+| restart | +0.61% | -8.52% | -4.62% | -11.75% | -25.46% | -18.76% | -3.37% | -6.38% | -24.74% |
+| stress retry | -57.98% | -100.00% | -100.00% | -100.00% | -100.00% | -82.64% | +1491.82% | -99.35% | -18.41% |
+
+A single slow sustained shutdown dominates its percentage change. Stress and sustained failures make tail comparisons unreliable. The normal run saw a small throughput decrease and higher CPU time. The restart run saw lower P99. Neither establishes causation. [Replay commands](REPRODUCTION.md)
+
+**Indicative resource cost note (no savings claimed):** Under illustrative on-demand compute pricing of `\$0.048 / vCPU-hour` (`\$0.00001333 / vCPU-s`) and `\$0.005 / GiB-hour` (`\$0.00000139 / GiB-s`), the sustained initial-patch comparison (`8.056 CPU-s`, `1.872 GiB-s` vs `8.296 CPU-s`, `1.920 GiB-s` per 10k requests) equates to approximately `\$0.000110` vs `\$0.000113` per 10k requests (~`+2.9%`, within single-run noise). Hardened microbenchmark CPU averaged `0.844 → 0.816 s` (`−3.28%`, within variance). There is no meaningful infrastructure cost difference.
+
+
+## Reading the retained data
+
+The [microbenchmark summaries](micro.json) contain three baseline and three hardened samples per field. The [load summaries](load.json) retain latency and resource counters without the original log tails. Each comparison uses the same scenario and batch. CPU seconds cover the server process tree. They exclude k6 and the Collector. A restart can remove an exited worker from the final CPU sample. This is one reason a negative change in CPU seconds cannot establish lower CPU demand. The [tests](TEST_RESULTS.md) describe accuracy separately.
