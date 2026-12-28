@@ -1,0 +1,1266 @@
+{
+  "revisions": {
+    "upstream_main": "9b910c1b53ad1ad39bf57e74c7d5984668e054f5",
+    "pre_pr5788": "ae09fcb62",
+    "pr5788_baseline": "e525b59e3d0b26258a690fc6383b6d1de542e201",
+    "prev_pr6187_source": "d5a4f1fbcdae01e75c72940adfacb18c8f69c503",
+    "branch_head": "68d83d5350f7fe88ae1aea143e320d40d3691487",
+    "working_tree_export_init_blob": "3232f2c52d264f0aa508ea2af95f5e11e94aec25",
+    "working_tree_test_blob": "58045be729ad2deffbd9b20f140ecc1347ee287f",
+    "final_working_tree_export_init_blob": "610d64d9252134ffae64fad0a78d7654cf4bfe0e",
+    "final_working_tree_test_blob": "e76b01e6c96c26d3dd80068b4e11fde89b05ccee"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0 arm64",
+    "python": "3.12.13",
+    "pyright": "1.1.405",
+    "otelcol_contrib": "0.167.0"
+  },
+  "deadlock_ownership_matrix": {
+    "method": "sys.settrace pause inside real Once callback in helper thread; os.fork(); 3s SIGALRM in child",
+    "revisions": {
+      "main_9b910c1b5": {
+        "A_reader_shutdown": {
+          "status": "SIGNALED",
+          "signal": 14,
+          "deadlocked": true
+        },
+        "B_provider_shutdown": {
+          "status": "SIGNALED",
+          "signal": 14,
+          "deadlocked": true
+        },
+        "C_first_registration": {
+          "status": "NOT_APPLICABLE",
+          "deadlocked": false
+        }
+      },
+      "pre_pr5788_ae09fcb62": {
+        "A_reader_shutdown": {
+          "status": "SIGNALED",
+          "signal": 14,
+          "deadlocked": true
+        },
+        "B_provider_shutdown": {
+          "status": "SIGNALED",
+          "signal": 14,
+          "deadlocked": true
+        },
+        "C_first_registration": {
+          "status": "NOT_APPLICABLE",
+          "deadlocked": false
+        }
+      },
+      "pr5788_e525b59e3": {
+        "A_reader_shutdown": {
+          "status": "SIGNALED",
+          "signal": 14,
+          "deadlocked": true
+        },
+        "B_provider_shutdown": {
+          "status": "SIGNALED",
+          "signal": 14,
+          "deadlocked": true
+        },
+        "C_first_registration": {
+          "status": "NOT_APPLICABLE",
+          "deadlocked": false
+        }
+      },
+      "prev_pr6187_d5a4f1fbc": {
+        "A_reader_shutdown": {
+          "status": "SIGNALED",
+          "signal": 14,
+          "deadlocked": true
+        },
+        "B_provider_shutdown": {
+          "status": "SIGNALED",
+          "signal": 14,
+          "deadlocked": true
+        },
+        "C_first_registration": {
+          "status": "SIGNALED",
+          "signal": 14,
+          "deadlocked": true
+        }
+      },
+      "prior_uncommitted_diff": {
+        "A_reader_shutdown": {
+          "status": "SIGNALED",
+          "signal": 14,
+          "deadlocked": true
+        },
+        "B_provider_shutdown": {
+          "status": "SIGNALED",
+          "signal": 14,
+          "deadlocked": true
+        },
+        "C_first_registration": {
+          "status": "SIGNALED",
+          "signal": 14,
+          "deadlocked": true
+        }
+      },
+      "fixed_c_working_tree": {
+        "A_reader_shutdown": {
+          "status": "SIGNALED",
+          "signal": 14,
+          "deadlocked": true,
+          "ownership": "inherited_upstream_out_of_scope"
+        },
+        "B_provider_shutdown": {
+          "status": "SIGNALED",
+          "signal": 14,
+          "deadlocked": true,
+          "ownership": "inherited_upstream_out_of_scope"
+        },
+        "C_first_registration": {
+          "status": "FIXED_VERIFIED",
+          "deadlocked": false,
+          "note": "Original inner _register symbol removed; verified via 100/100 lock-held lifecycle test and 100/100 trace-gated before/after os.register_at_fork runs"
+        }
+      }
+    }
+  },
+  "lifecycle_100x": {
+    "iters": 100,
+    "scenario_c_first_registration": 100,
+    "repeated_callback_registration": 100,
+    "callback_removal_window": 100,
+    "reader_shutdown": {
+      "before_shutdown": 100,
+      "after_shutdown": 100
+    },
+    "provider_shutdown": {
+      "before_shutdown": 100,
+      "after_shutdown": 100
+    },
+    "collect_flush_inherited_locks": 100,
+    "parent_child_grandchild": 100,
+    "ticker_startup_order": 100,
+    "trace_gated_register_at_fork": {
+      "before_register_call": {
+        "passed": 100,
+        "total": 100,
+        "deadlocks": 0,
+        "duplicate_hooks": 0
+      },
+      "after_register_call": {
+        "passed": 100,
+        "total": 100,
+        "deadlocks": 0,
+        "duplicate_hooks": 0
+      }
+    }
+  },
+  "quality_gates": {
+    "pytest_sdk_metrics": {
+      "passed": 380,
+      "skipped": 1,
+      "warnings": 5,
+      "subtests_passed": 68,
+      "duration_s": 6.93,
+      "exit_code": 0
+    },
+    "pytest_sdk_full": {
+      "passed": 1047,
+      "skipped": 3,
+      "warnings": 70,
+      "subtests_passed": 142,
+      "duration_s": 20.01,
+      "exit_code": 0
+    },
+    "ruff_changed_files": "All checks passed; 2 files already formatted",
+    "pyright_clean_py312_full_repo": {
+      "errors": 0,
+      "warnings": 0,
+      "informations": 0
+    },
+    "pyright_clean_py312_changed_files": {
+      "errors": 0,
+      "warnings": 0,
+      "informations": 0
+    },
+    "pyright_py315_venv_pythonversion_312_test_importlib_metadata": {
+      "note": "Reproduces 2 Python 3.15 stdlib string/templatelib.py errors plus SelectableGroups on unchanged opentelemetry-api/tests/util/test__importlib_metadata.py:10 (0 lines diff vs e525b59e3); 0 errors in clean Python 3.12 env"
+    },
+    "pylint_py312_changed_files": "10.00/10",
+    "bandit_export_init": "0 findings"
+  },
+  "concurrency": {
+    "label": "fixed_c",
+    "case_count": 13,
+    "failures": 0,
+    "matrix": [
+      {
+        "readers": 1,
+        "threads": 1,
+        "exporter_mode": "healthy",
+        "lock_ok_on_entry": true,
+        "elapsed_ms": 2.11,
+        "incomplete_threads": 0,
+        "deadlocked": false,
+        "lingering_readers": 0,
+        "child_errors": [],
+        "total_success_exports": 2,
+        "total_failed_exports": 0,
+        "expected_child_count": 200,
+        "min_reader_child_count": 200,
+        "max_reader_child_count": 200,
+        "lost_any": false,
+        "child_wait": {
+          "ok": true,
+          "timeout": false,
+          "signal": null,
+          "exitcode": 0
+        },
+        "parent_errors": [],
+        "parent_lingering_readers": 0
+      },
+      {
+        "readers": 2,
+        "threads": 4,
+        "exporter_mode": "healthy",
+        "lock_ok_on_entry": true,
+        "elapsed_ms": 9.22,
+        "incomplete_threads": 0,
+        "deadlocked": false,
+        "lingering_readers": 0,
+        "child_errors": [],
+        "total_success_exports": 4,
+        "total_failed_exports": 0,
+        "expected_child_count": 800,
+        "min_reader_child_count": 800,
+        "max_reader_child_count": 800,
+        "lost_any": false,
+        "child_wait": {
+          "ok": true,
+          "timeout": false,
+          "signal": null,
+          "exitcode": 0
+        },
+        "parent_errors": [],
+        "parent_lingering_readers": 0
+      },
+      {
+        "readers": 4,
+        "threads": 8,
+        "exporter_mode": "healthy",
+        "lock_ok_on_entry": true,
+        "elapsed_ms": 29.84,
+        "incomplete_threads": 0,
+        "deadlocked": false,
+        "lingering_readers": 0,
+        "child_errors": [],
+        "total_success_exports": 12,
+        "total_failed_exports": 0,
+        "expected_child_count": 1600,
+        "min_reader_child_count": 1600,
+        "max_reader_child_count": 1600,
+        "lost_any": false,
+        "child_wait": {
+          "ok": true,
+          "timeout": false,
+          "signal": null,
+          "exitcode": 0
+        },
+        "parent_errors": [],
+        "parent_lingering_readers": 0
+      },
+      {
+        "readers": 8,
+        "threads": 16,
+        "exporter_mode": "healthy",
+        "lock_ok_on_entry": true,
+        "elapsed_ms": 83.41,
+        "incomplete_threads": 0,
+        "deadlocked": false,
+        "lingering_readers": 0,
+        "child_errors": [],
+        "total_success_exports": 32,
+        "total_failed_exports": 0,
+        "expected_child_count": 2400,
+        "min_reader_child_count": 2400,
+        "max_reader_child_count": 2400,
+        "lost_any": false,
+        "child_wait": {
+          "ok": true,
+          "timeout": false,
+          "signal": null,
+          "exitcode": 0
+        },
+        "parent_errors": [],
+        "parent_lingering_readers": 0
+      },
+      {
+        "readers": 16,
+        "threads": 16,
+        "exporter_mode": "healthy",
+        "lock_ok_on_entry": true,
+        "elapsed_ms": 91.77,
+        "incomplete_threads": 0,
+        "deadlocked": false,
+        "lingering_readers": 0,
+        "child_errors": [],
+        "total_success_exports": 69,
+        "total_failed_exports": 0,
+        "expected_child_count": 1600,
+        "min_reader_child_count": 1600,
+        "max_reader_child_count": 1600,
+        "lost_any": false,
+        "child_wait": {
+          "ok": true,
+          "timeout": false,
+          "signal": null,
+          "exitcode": 0
+        },
+        "parent_errors": [],
+        "parent_lingering_readers": 0
+      },
+      {
+        "readers": 24,
+        "threads": 32,
+        "exporter_mode": "healthy",
+        "lock_ok_on_entry": true,
+        "elapsed_ms": 210.78,
+        "incomplete_threads": 0,
+        "deadlocked": false,
+        "lingering_readers": 0,
+        "child_errors": [],
+        "total_success_exports": 106,
+        "total_failed_exports": 0,
+        "expected_child_count": 2560,
+        "min_reader_child_count": 2560,
+        "max_reader_child_count": 2560,
+        "lost_any": false,
+        "child_wait": {
+          "ok": true,
+          "timeout": false,
+          "signal": null,
+          "exitcode": 0
+        },
+        "parent_errors": [],
+        "parent_lingering_readers": 0
+      },
+      {
+        "readers": 4,
+        "threads": 1,
+        "exporter_mode": "healthy",
+        "lock_ok_on_entry": true,
+        "elapsed_ms": 4.01,
+        "incomplete_threads": 0,
+        "deadlocked": false,
+        "lingering_readers": 0,
+        "child_errors": [],
+        "total_success_exports": 8,
+        "total_failed_exports": 0,
+        "expected_child_count": 200,
+        "min_reader_child_count": 200,
+        "max_reader_child_count": 200,
+        "lost_any": false,
+        "child_wait": {
+          "ok": true,
+          "timeout": false,
+          "signal": null,
+          "exitcode": 0
+        },
+        "parent_errors": [],
+        "parent_lingering_readers": 0
+      },
+      {
+        "readers": 4,
+        "threads": 4,
+        "exporter_mode": "healthy",
+        "lock_ok_on_entry": true,
+        "elapsed_ms": 14.42,
+        "incomplete_threads": 0,
+        "deadlocked": false,
+        "lingering_readers": 0,
+        "child_errors": [],
+        "total_success_exports": 8,
+        "total_failed_exports": 0,
+        "expected_child_count": 800,
+        "min_reader_child_count": 800,
+        "max_reader_child_count": 800,
+        "lost_any": false,
+        "child_wait": {
+          "ok": true,
+          "timeout": false,
+          "signal": null,
+          "exitcode": 0
+        },
+        "parent_errors": [],
+        "parent_lingering_readers": 0
+      },
+      {
+        "readers": 4,
+        "threads": 16,
+        "exporter_mode": "healthy",
+        "lock_ok_on_entry": true,
+        "elapsed_ms": 45.17,
+        "incomplete_threads": 0,
+        "deadlocked": false,
+        "lingering_readers": 0,
+        "child_errors": [],
+        "total_success_exports": 15,
+        "total_failed_exports": 0,
+        "expected_child_count": 2400,
+        "min_reader_child_count": 2400,
+        "max_reader_child_count": 2400,
+        "lost_any": false,
+        "child_wait": {
+          "ok": true,
+          "timeout": false,
+          "signal": null,
+          "exitcode": 0
+        },
+        "parent_errors": [],
+        "parent_lingering_readers": 0
+      },
+      {
+        "readers": 4,
+        "threads": 32,
+        "exporter_mode": "healthy",
+        "lock_ok_on_entry": true,
+        "elapsed_ms": 198.36,
+        "incomplete_threads": 0,
+        "deadlocked": false,
+        "lingering_readers": 0,
+        "child_errors": [],
+        "total_success_exports": 23,
+        "total_failed_exports": 0,
+        "expected_child_count": 3200,
+        "min_reader_child_count": 3200,
+        "max_reader_child_count": 3200,
+        "lost_any": false,
+        "child_wait": {
+          "ok": true,
+          "timeout": false,
+          "signal": null,
+          "exitcode": 0
+        },
+        "parent_errors": [],
+        "parent_lingering_readers": 0
+      },
+      {
+        "readers": 4,
+        "threads": 8,
+        "exporter_mode": "slow",
+        "lock_ok_on_entry": true,
+        "elapsed_ms": 14.82,
+        "incomplete_threads": 0,
+        "deadlocked": false,
+        "lingering_readers": 0,
+        "child_errors": [],
+        "total_success_exports": 10,
+        "total_failed_exports": 0,
+        "expected_child_count": 800,
+        "min_reader_child_count": 800,
+        "max_reader_child_count": 800,
+        "lost_any": null,
+        "child_wait": {
+          "ok": true,
+          "timeout": false,
+          "signal": null,
+          "exitcode": 0
+        },
+        "parent_errors": [],
+        "parent_lingering_readers": 0
+      },
+      {
+        "readers": 4,
+        "threads": 8,
+        "exporter_mode": "unavailable",
+        "lock_ok_on_entry": true,
+        "elapsed_ms": 15.83,
+        "incomplete_threads": 0,
+        "deadlocked": false,
+        "lingering_readers": 0,
+        "child_errors": [],
+        "total_success_exports": 0,
+        "total_failed_exports": 8,
+        "expected_child_count": 800,
+        "min_reader_child_count": 0,
+        "max_reader_child_count": 0,
+        "lost_any": null,
+        "child_wait": {
+          "ok": true,
+          "timeout": false,
+          "signal": null,
+          "exitcode": 0
+        },
+        "parent_errors": [],
+        "parent_lingering_readers": 0
+      },
+      {
+        "readers": 4,
+        "threads": 8,
+        "exporter_mode": "raises",
+        "lock_ok_on_entry": true,
+        "elapsed_ms": 17.89,
+        "incomplete_threads": 0,
+        "deadlocked": false,
+        "lingering_readers": 0,
+        "child_errors": [],
+        "total_success_exports": 0,
+        "total_failed_exports": 12,
+        "expected_child_count": 800,
+        "min_reader_child_count": 0,
+        "max_reader_child_count": 0,
+        "lost_any": null,
+        "child_wait": {
+          "ok": true,
+          "timeout": false,
+          "signal": null,
+          "exitcode": 0
+        },
+        "parent_errors": [],
+        "parent_lingering_readers": 0
+      }
+    ],
+    "repeated_forks": {
+      "test": "repeated_forks",
+      "forks": 30,
+      "readers": 4,
+      "elapsed_s": 0.381,
+      "deadlocks": 0,
+      "failures": 0,
+      "lost_measurements": 0
+    }
+  },
+  "e2e_collector": {
+    "otelcol_version": "0.167.0",
+    "scenarios": [
+      {
+        "scenario": "patched_http_cumulative",
+        "variant": "patched",
+        "exporter_mode": "http",
+        "temporality": "cumulative",
+        "prefork_marker": false,
+        "test_hup": false,
+        "ready": true,
+        "gunicorn_exitcode": 0,
+        "http_failures": 0,
+        "all_readers_alive": true,
+        "zombies": [],
+        "sent": {
+          "/api/items": 40,
+          "/api/work": 20,
+          "/api/error": 10
+        },
+        "received_req_totals": {
+          "/api/work": 20,
+          "/api/items": 40,
+          "/api/error": 10
+        },
+        "received_hist_totals": {
+          "/api/work": 20,
+          "/api/items": 40,
+          "/api/error": 10
+        },
+        "received_error_total": 10,
+        "exact_match": true,
+        "batches": 2,
+        "metric_names": [
+          "app.worker.requests_handled",
+          "http.server.duration",
+          "http.server.errors",
+          "http.server.requests"
+        ],
+        "temporalities": {
+          "app.worker.requests_handled": "GAUGE",
+          "http.server.requests": 2,
+          "http.server.duration": 2,
+          "http.server.errors": 2
+        },
+        "timestamp_count": 18,
+        "gunicorn_log_errors": []
+      },
+      {
+        "scenario": "patched_http_delta",
+        "variant": "patched",
+        "exporter_mode": "http",
+        "temporality": "delta",
+        "prefork_marker": false,
+        "test_hup": false,
+        "ready": true,
+        "gunicorn_exitcode": 0,
+        "http_failures": 0,
+        "all_readers_alive": true,
+        "zombies": [],
+        "sent": {
+          "/api/items": 40,
+          "/api/work": 20,
+          "/api/error": 10
+        },
+        "received_req_totals": {
+          "/api/items": 40,
+          "/api/work": 20,
+          "/api/error": 10
+        },
+        "received_hist_totals": {
+          "/api/items": 40,
+          "/api/work": 20,
+          "/api/error": 10
+        },
+        "received_error_total": 10,
+        "exact_match": true,
+        "batches": 4,
+        "metric_names": [
+          "app.worker.requests_handled",
+          "http.server.duration",
+          "http.server.errors",
+          "http.server.requests"
+        ],
+        "temporalities": {
+          "app.worker.requests_handled": "GAUGE",
+          "http.server.requests": 1,
+          "http.server.duration": 1,
+          "http.server.errors": 1
+        },
+        "timestamp_count": 11,
+        "gunicorn_log_errors": []
+      },
+      {
+        "scenario": "patched_http_cum_hup",
+        "variant": "patched",
+        "exporter_mode": "http",
+        "temporality": "cumulative",
+        "prefork_marker": false,
+        "test_hup": true,
+        "ready": true,
+        "gunicorn_exitcode": 0,
+        "http_failures": 0,
+        "all_readers_alive": true,
+        "zombies": [],
+        "sent": {
+          "/api/items": 40,
+          "/api/work": 20,
+          "/api/error": 10
+        },
+        "received_req_totals": {
+          "/api/items": 40,
+          "/api/work": 20,
+          "/api/error": 10
+        },
+        "received_hist_totals": {
+          "/api/items": 40,
+          "/api/work": 20,
+          "/api/error": 10
+        },
+        "received_error_total": 10,
+        "exact_match": true,
+        "batches": 19,
+        "metric_names": [
+          "app.worker.requests_handled",
+          "http.server.duration",
+          "http.server.errors",
+          "http.server.requests"
+        ],
+        "temporalities": {
+          "app.worker.requests_handled": "GAUGE",
+          "http.server.requests": 2,
+          "http.server.duration": 2,
+          "http.server.errors": 2
+        },
+        "timestamp_count": 97,
+        "gunicorn_log_errors": []
+      },
+      {
+        "scenario": "patched_grpc_cumulative",
+        "variant": "patched",
+        "exporter_mode": "grpc",
+        "temporality": "cumulative",
+        "prefork_marker": false,
+        "test_hup": false,
+        "ready": true,
+        "gunicorn_exitcode": 0,
+        "http_failures": 0,
+        "all_readers_alive": true,
+        "zombies": [],
+        "sent": {
+          "/api/items": 40,
+          "/api/work": 20,
+          "/api/error": 10
+        },
+        "received_req_totals": {
+          "/api/items": 40,
+          "/api/work": 20,
+          "/api/error": 10
+        },
+        "received_hist_totals": {
+          "/api/items": 40,
+          "/api/work": 20,
+          "/api/error": 10
+        },
+        "received_error_total": 10,
+        "exact_match": true,
+        "batches": 4,
+        "metric_names": [
+          "app.worker.requests_handled",
+          "http.server.duration",
+          "http.server.errors",
+          "http.server.requests"
+        ],
+        "temporalities": {
+          "app.worker.requests_handled": "GAUGE",
+          "http.server.requests": 2,
+          "http.server.duration": 2,
+          "http.server.errors": 2
+        },
+        "timestamp_count": 56,
+        "gunicorn_log_errors": []
+      },
+      {
+        "scenario": "baseline_http_cumulative",
+        "variant": "baseline",
+        "exporter_mode": "http",
+        "temporality": "cumulative",
+        "prefork_marker": false,
+        "test_hup": false,
+        "ready": true,
+        "gunicorn_exitcode": 0,
+        "http_failures": 0,
+        "all_readers_alive": true,
+        "zombies": [],
+        "sent": {
+          "/api/items": 40,
+          "/api/work": 20,
+          "/api/error": 10
+        },
+        "received_req_totals": {
+          "/api/items": 40,
+          "/api/work": 20,
+          "/api/error": 10
+        },
+        "received_hist_totals": {
+          "/api/items": 40,
+          "/api/work": 20,
+          "/api/error": 10
+        },
+        "received_error_total": 10,
+        "exact_match": true,
+        "batches": 4,
+        "metric_names": [
+          "app.worker.requests_handled",
+          "http.server.duration",
+          "http.server.errors",
+          "http.server.requests"
+        ],
+        "temporalities": {
+          "app.worker.requests_handled": "GAUGE",
+          "http.server.requests": 2,
+          "http.server.duration": 2,
+          "http.server.errors": 2
+        },
+        "timestamp_count": 56,
+        "gunicorn_log_errors": []
+      },
+      {
+        "scenario": "patched_http_delta_prefork_6061",
+        "variant": "patched",
+        "exporter_mode": "http",
+        "temporality": "delta",
+        "prefork_marker": true,
+        "test_hup": false,
+        "ready": true,
+        "gunicorn_exitcode": 0,
+        "http_failures": 0,
+        "all_readers_alive": true,
+        "zombies": [],
+        "sent": {
+          "/api/items": 40,
+          "/api/work": 20,
+          "/api/error": 10
+        },
+        "received_req_totals": {
+          "/prefork": 3,
+          "/api/items": 40,
+          "/api/work": 20,
+          "/api/error": 10
+        },
+        "received_hist_totals": {
+          "/api/items": 40,
+          "/api/work": 20,
+          "/api/error": 10
+        },
+        "received_error_total": 10,
+        "exact_match": true,
+        "batches": 3,
+        "metric_names": [
+          "app.worker.requests_handled",
+          "http.server.duration",
+          "http.server.errors",
+          "http.server.requests"
+        ],
+        "temporalities": {
+          "http.server.requests": 1,
+          "app.worker.requests_handled": "GAUGE",
+          "http.server.duration": 1,
+          "http.server.errors": 1
+        },
+        "timestamp_count": 17,
+        "gunicorn_log_errors": []
+      },
+      {
+        "scenario": "baseline_http_delta_prefork_6061",
+        "variant": "baseline",
+        "exporter_mode": "http",
+        "temporality": "delta",
+        "prefork_marker": true,
+        "test_hup": false,
+        "ready": true,
+        "gunicorn_exitcode": 0,
+        "http_failures": 0,
+        "all_readers_alive": true,
+        "zombies": [],
+        "sent": {
+          "/api/items": 40,
+          "/api/work": 20,
+          "/api/error": 10
+        },
+        "received_req_totals": {
+          "/prefork": 3,
+          "/api/items": 40,
+          "/api/work": 20,
+          "/api/error": 10
+        },
+        "received_hist_totals": {
+          "/api/items": 40,
+          "/api/work": 20,
+          "/api/error": 10
+        },
+        "received_error_total": 10,
+        "exact_match": true,
+        "batches": 3,
+        "metric_names": [
+          "app.worker.requests_handled",
+          "http.server.duration",
+          "http.server.errors",
+          "http.server.requests"
+        ],
+        "temporalities": {
+          "http.server.requests": 1,
+          "app.worker.requests_handled": "GAUGE",
+          "http.server.duration": 1,
+          "http.server.errors": 1
+        },
+        "timestamp_count": 17,
+        "gunicorn_log_errors": []
+      }
+    ]
+  },
+  "paired_benchmark_single_round": {
+    "note": "Single paired round (bench_perf_and_mem.py); high-percentile fork/shutdown values have small n (50/100) and include OS scheduling jitter",
+    "prev_d5a4": {
+      "label": "prev_d5a4",
+      "rec_and_col": {
+        "counter_record_us": {
+          "n": 20000,
+          "min": 4.166,
+          "mean": 4.92,
+          "p50": 4.375,
+          "p90": 4.584,
+          "p95": 4.708,
+          "p99": 11.791,
+          "p99.5": 27.584,
+          "p100_max": 1082.708,
+          "stdev": 11.769,
+          "cv_pct": 239.2
+        },
+        "counter_record_ops_per_s": 198977.8,
+        "histogram_record_us": {
+          "n": 20000,
+          "min": 4.375,
+          "mean": 4.921,
+          "p50": 4.584,
+          "p90": 4.833,
+          "p95": 4.917,
+          "p99": 7.709,
+          "p99.5": 22.25,
+          "p100_max": 271.333,
+          "stdev": 4.139,
+          "cv_pct": 84.12
+        },
+        "histogram_record_ops_per_s": 199173.8,
+        "collect_us": {
+          "n": 1000,
+          "min": 9.375,
+          "mean": 10.534,
+          "p50": 9.833,
+          "p90": 10.375,
+          "p95": 10.711,
+          "p99": 24.045,
+          "p99.5": 35.028,
+          "p100_max": 152.709,
+          "stdev": 6.348,
+          "cv_pct": 60.27
+        },
+        "collect_ops_per_s": 64923.8,
+        "receive_metrics_noop_us": {
+          "n": 1000,
+          "min": 0.541,
+          "mean": 0.635,
+          "p50": 0.625,
+          "p90": 0.625,
+          "p95": 0.666,
+          "p99": 0.708,
+          "p99.5": 0.75,
+          "p100_max": 18.542,
+          "stdev": 0.6,
+          "cv_pct": 94.48
+        },
+        "mt8_counter_ops_per_s": 227607.0,
+        "mt8_wall_s": 0.3515
+      },
+      "startup_shutdown": {
+        "startup_us": {
+          "n": 100,
+          "min": 119.5,
+          "mean": 162.514,
+          "p50": 150.5,
+          "p90": 186.342,
+          "p95": 198.234,
+          "p99": 339.184,
+          "p99.5": 571.051,
+          "p100_max": 802.917,
+          "stdev": 71.241,
+          "cv_pct": 43.84
+        },
+        "shutdown_us": {
+          "n": 100,
+          "min": 15.958,
+          "mean": 33.175,
+          "p50": 34.438,
+          "p90": 38.9,
+          "p95": 42.446,
+          "p99": 55.72,
+          "p99.5": 58.381,
+          "p100_max": 61.042,
+          "stdev": 7.897,
+          "cv_pct": 23.8
+        }
+      },
+      "fork_2r": {
+        "reader_count": 2,
+        "fork_roundtrip_ms": {
+          "n": 50,
+          "min": 2.516,
+          "mean": 2.759,
+          "p50": 2.634,
+          "p90": 2.974,
+          "p95": 3.217,
+          "p99": 4.328,
+          "p99.5": 4.702,
+          "p100_max": 5.077,
+          "stdev": 0.387,
+          "cv_pct": 14.02
+        },
+        "fork_to_child_entry_ms": {
+          "n": 50,
+          "min": 2.034,
+          "mean": 2.21,
+          "p50": 2.125,
+          "p90": 2.422,
+          "p95": 2.668,
+          "p99": 2.991,
+          "p99.5": 3.092,
+          "p100_max": 3.194,
+          "stdev": 0.212,
+          "cv_pct": 9.61
+        },
+        "avg_child_rss_mb": 10.88,
+        "parent_rss_before_mb": 29.31,
+        "parent_rss_after_mb": 30.19,
+        "parent_fds_delta": 0,
+        "parent_threads_before": 3,
+        "parent_threads_after": 3,
+        "parent_threads_post_shutdown": 1,
+        "zombies": 0
+      },
+      "fork_8r": {
+        "reader_count": 8,
+        "fork_roundtrip_ms": {
+          "n": 50,
+          "min": 2.842,
+          "mean": 3.658,
+          "p50": 3.359,
+          "p90": 4.995,
+          "p95": 5.932,
+          "p99": 6.396,
+          "p99.5": 6.399,
+          "p100_max": 6.402,
+          "stdev": 0.894,
+          "cv_pct": 24.44
+        },
+        "fork_to_child_entry_ms": {
+          "n": 50,
+          "min": 2.25,
+          "mean": 2.645,
+          "p50": 2.615,
+          "p90": 3.051,
+          "p95": 3.186,
+          "p99": 3.328,
+          "p99.5": 3.367,
+          "p100_max": 3.407,
+          "stdev": 0.27,
+          "cv_pct": 10.2
+        },
+        "avg_child_rss_mb": 10.9,
+        "parent_rss_before_mb": 30.56,
+        "parent_rss_after_mb": 31.42,
+        "parent_fds_delta": 0,
+        "parent_threads_before": 9,
+        "parent_threads_after": 9,
+        "parent_threads_post_shutdown": 1,
+        "zombies": 0
+      },
+      "cardinality": [
+        {
+          "cardinality": 100,
+          "collected_points": 100,
+          "rss_delta_mb": 0.03,
+          "collect_ms": 0.207
+        },
+        {
+          "cardinality": 1000,
+          "collected_points": 1000,
+          "rss_delta_mb": 0.27,
+          "collect_ms": 1.546
+        },
+        {
+          "cardinality": 5000,
+          "collected_points": 5000,
+          "rss_delta_mb": 7.7,
+          "collect_ms": 6.896
+        }
+      ],
+      "total_bench_cpu_s": 0.791
+    },
+    "fixed_c": {
+      "label": "fixed_c",
+      "rec_and_col": {
+        "counter_record_us": {
+          "n": 20000,
+          "min": 4.125,
+          "mean": 4.393,
+          "p50": 4.292,
+          "p90": 4.416,
+          "p95": 4.459,
+          "p99": 4.75,
+          "p99.5": 5.834,
+          "p100_max": 98.667,
+          "stdev": 1.541,
+          "cv_pct": 35.07
+        },
+        "counter_record_ops_per_s": 222133.5,
+        "histogram_record_us": {
+          "n": 20000,
+          "min": 4.333,
+          "mean": 4.624,
+          "p50": 4.5,
+          "p90": 4.625,
+          "p95": 4.708,
+          "p99": 5.083,
+          "p99.5": 7.876,
+          "p100_max": 87.041,
+          "stdev": 1.827,
+          "cv_pct": 39.52
+        },
+        "histogram_record_ops_per_s": 212181.0,
+        "collect_us": {
+          "n": 1000,
+          "min": 9.583,
+          "mean": 10.667,
+          "p50": 9.917,
+          "p90": 10.334,
+          "p95": 10.833,
+          "p99": 24.876,
+          "p99.5": 31.751,
+          "p100_max": 116.167,
+          "stdev": 6.045,
+          "cv_pct": 56.67
+        },
+        "collect_ops_per_s": 63417.2,
+        "receive_metrics_noop_us": {
+          "n": 1000,
+          "min": 0.541,
+          "mean": 0.623,
+          "p50": 0.625,
+          "p90": 0.625,
+          "p95": 0.625,
+          "p99": 0.708,
+          "p99.5": 0.709,
+          "p100_max": 10.209,
+          "stdev": 0.305,
+          "cv_pct": 48.99
+        },
+        "mt8_counter_ops_per_s": 217641.6,
+        "mt8_wall_s": 0.3676
+      },
+      "startup_shutdown": {
+        "startup_us": {
+          "n": 100,
+          "min": 133.75,
+          "mean": 217.067,
+          "p50": 178.146,
+          "p90": 334.275,
+          "p95": 414.976,
+          "p99": 632.861,
+          "p99.5": 753.826,
+          "p100_max": 874.791,
+          "stdev": 108.63,
+          "cv_pct": 50.04
+        },
+        "shutdown_us": {
+          "n": 100,
+          "min": 18.292,
+          "mean": 49.888,
+          "p50": 33.521,
+          "p90": 52.571,
+          "p95": 59.059,
+          "p99": 220.285,
+          "p99.5": 702.58,
+          "p100_max": 1184.875,
+          "stdev": 116.466,
+          "cv_pct": 233.46
+        }
+      },
+      "fork_2r": {
+        "reader_count": 2,
+        "fork_roundtrip_ms": {
+          "n": 50,
+          "min": 2.597,
+          "mean": 3.606,
+          "p50": 3.41,
+          "p90": 4.347,
+          "p95": 4.611,
+          "p99": 7.158,
+          "p99.5": 7.894,
+          "p100_max": 8.631,
+          "stdev": 0.926,
+          "cv_pct": 25.69
+        },
+        "fork_to_child_entry_ms": {
+          "n": 50,
+          "min": 2.049,
+          "mean": 2.76,
+          "p50": 2.615,
+          "p90": 3.135,
+          "p95": 3.61,
+          "p99": 5.489,
+          "p99.5": 5.887,
+          "p100_max": 6.284,
+          "stdev": 0.666,
+          "cv_pct": 24.14
+        },
+        "avg_child_rss_mb": 10.57,
+        "parent_rss_before_mb": 29.41,
+        "parent_rss_after_mb": 30.28,
+        "parent_fds_delta": 0,
+        "parent_threads_before": 3,
+        "parent_threads_after": 3,
+        "parent_threads_post_shutdown": 1,
+        "zombies": 0
+      },
+      "fork_8r": {
+        "reader_count": 8,
+        "fork_roundtrip_ms": {
+          "n": 50,
+          "min": 2.792,
+          "mean": 3.296,
+          "p50": 3.264,
+          "p90": 3.643,
+          "p95": 3.737,
+          "p99": 4.183,
+          "p99.5": 4.186,
+          "p100_max": 4.189,
+          "stdev": 0.316,
+          "cv_pct": 9.6
+        },
+        "fork_to_child_entry_ms": {
+          "n": 50,
+          "min": 2.236,
+          "mean": 2.579,
+          "p50": 2.527,
+          "p90": 2.869,
+          "p95": 2.889,
+          "p99": 3.155,
+          "p99.5": 3.27,
+          "p100_max": 3.385,
+          "stdev": 0.233,
+          "cv_pct": 9.03
+        },
+        "avg_child_rss_mb": 10.85,
+        "parent_rss_before_mb": 30.72,
+        "parent_rss_after_mb": 31.58,
+        "parent_fds_delta": 0,
+        "parent_threads_before": 9,
+        "parent_threads_after": 9,
+        "parent_threads_post_shutdown": 1,
+        "zombies": 0
+      },
+      "cardinality": [
+        {
+          "cardinality": 100,
+          "collected_points": 100,
+          "rss_delta_mb": 0.03,
+          "collect_ms": 0.223
+        },
+        {
+          "cardinality": 1000,
+          "collected_points": 1000,
+          "rss_delta_mb": 0.27,
+          "collect_ms": 1.595
+        },
+        {
+          "cardinality": 5000,
+          "collected_points": 5000,
+          "rss_delta_mb": 7.72,
+          "collect_ms": 7.451
+        }
+      ],
+      "total_bench_cpu_s": 0.811
+    }
+  },
+  "limitations": [
+    "Scenarios A and B (inherited _shutdown_once lock during partial reader/provider shutdown) remain inherited upstream defects intentionally left outside PR #6187; separate proposal prepared outside this PR.",
+    "Linux container tests were not re-run after the Scenario C fix (earlier Linux arm64 Docker results in REVIEW_VALIDATION.md apply to the prior two reader fixes).",
+    "Issue #3697 root cause remains unconfirmed; issue #6061 pre-fork delta duplication remains out of scope.",
+    "Paired benchmark for Scenario C is a single round (n=1000 collect/receive, n=100 startup/shutdown, n=50 forks) and not a multi-round statistical campaign."
+  ],
+  "registration_flag_race_fix": {
+    "repro_before_fix": {
+      "child_saw_registered_on_entry": true,
+      "child_register_calls": 0,
+      "grandchild_ticker_alive": false,
+      "grandchild_exported": false,
+      "grandchild_counts": []
+    },
+    "macos_100x": {
+      "before_register": 100,
+      "after_register": 100,
+      "lock_held_deadlock_check": 100
+    },
+    "linux_docker": {
+      "env": "Linux-7.0.12-linuxkit-aarch64-with-glibc2.41 Python 3.12.16 (python:3.12-slim --network none)",
+      "runs_100x": {
+        "before_register": 100,
+        "after_register": 100,
+        "lock_held_deadlock_check": 100,
+        "child_reader_manual": 100,
+        "child_reader_periodic": 100,
+        "shutdown_stays_stopped": 100
+      },
+      "pytest_reader_and_consumer": "37 passed, 7 warnings in 1.10s"
+    },
+    "final_quality_gates": {
+      "pytest_reader_macos": "26 passed, 7 warnings in 0.78s",
+      "pytest_sdk_full_macos": "1049 passed, 3 skipped, 72 warnings, 142 subtests passed in 19.27s",
+      "ruff": "All checks passed; 2 files already formatted",
+      "pyright_clean_py312_full_repo": "0 errors, 0 warnings, 0 informations",
+      "pylint_changed_files": "9.99/10 (one R0914 16/15 in test function; export/__init__.py 10.00/10)",
+      "bandit_export_init": "0 findings"
+    }
+  }
+}

@@ -1,5 +1,7 @@
 # Periodic metric reader startup after fork
 
+**PR #6187 follow-up.** [Current reader validation](REVIEW_VALIDATION.md) covers manual export, the shutdown condition, residual lifecycle risks and new paired measurements. The earlier runs below used different revisions.
+
 A child can start collecting before the SDK replaces locks inherited from the parent. A reader waiting on the old lock can stay blocked even when every subsequent collection uses a fresh lock. This branch delays the first collection by a provider-bound periodic reader until the consumer and provider have run their child callbacks.
 
 **Review scope.** [PR #5788](https://github.com/open-telemetry/opentelemetry-python/pull/5788) supplies child lock reinitialization. This contribution changes the order of reader startup and handles repeated registration and removal. [Issue #3697](https://github.com/open-telemetry/opentelemetry-python/issues/3697) prompted the investigation. Its partial traceback does not establish that the application forked or that this race caused the reported stall.

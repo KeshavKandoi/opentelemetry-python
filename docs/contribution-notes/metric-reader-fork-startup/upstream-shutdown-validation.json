@@ -1,0 +1,196 @@
+{
+  "revisions": {
+    "branch_head": "68d83d5350f7fe88ae1aea143e320d40d3691487",
+    "pr6187_source": "d5a4f1fbcdae01e75c72940adfacb18c8f69c503",
+    "final_export_init_blob": "720c8e4352c7e18b04849e9803c659177f41bef8",
+    "final_metrics_init_blob": "a8723d9c574a0a762b3c591f678068967c308fca",
+    "final_reader_test_blob": "bbe122b6e00cbb25ea693ed44fb720c87f1261cb",
+    "final_shutdown_test_blob": "2f03b811a2855c57a6c294f6b08f11bc661979cd"
+  },
+  "reproduction_before_fix": {
+    "A_reader_shutdown_once_deadlock": {
+      "status": "SIGNALED",
+      "signal": 14
+    },
+    "B_provider_shutdown_once_deadlock": {
+      "status": "SIGNALED",
+      "signal": 14
+    },
+    "C_before_reg_no_rebind": {
+      "alive": false,
+      "exported": false
+    },
+    "D_mid_event_set_before_exporter_shutdown": {
+      "status": "SIGNALED",
+      "signal": 14
+    },
+    "E_between_multiple_readers": {
+      "e1": 1,
+      "e2": 0
+    }
+  },
+  "macos_100x": {
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "python": "3.12.13",
+    "iters": 100,
+    "passed": {
+      "case_before_shutdown_manual_and_periodic": 100,
+      "case_reader_shutdown_lock_held_manual": 100,
+      "case_reader_shutdown_lock_held_periodic": 100,
+      "case_during_reader_event_set_and_join": 100,
+      "case_during_exporter_shutdown": 100,
+      "case_provider_shutdown_lock_held_1_2_8": 100,
+      "case_between_multiple_readers_exact_skip": 100,
+      "case_after_completed_shutdown": 100,
+      "case_slow_failing_concurrent_shutdown_flush": 100,
+      "case_parent_child_grandchild_shutdown": 100,
+      "case_callback_reg_no_rebind_and_nested": 100
+    }
+  },
+  "linux_100x": {
+    "platform": "Linux-7.0.12-linuxkit-aarch64-with-glibc2.41",
+    "python": "3.12.16",
+    "iters": 100,
+    "passed": {
+      "case_before_shutdown_manual_and_periodic": 100,
+      "case_reader_shutdown_lock_held_manual": 100,
+      "case_reader_shutdown_lock_held_periodic": 100,
+      "case_during_reader_event_set_and_join": 100,
+      "case_during_exporter_shutdown": 100,
+      "case_provider_shutdown_lock_held_1_2_8": 100,
+      "case_between_multiple_readers_exact_skip": 100,
+      "case_after_completed_shutdown": 100,
+      "case_slow_failing_concurrent_shutdown_flush": 100,
+      "case_parent_child_grandchild_shutdown": 100,
+      "case_callback_reg_no_rebind_and_nested": 100
+    }
+  },
+  "quality_gates": {
+    "macos_metrics_pytest": "390 passed, 1 skipped, 13 warnings, 68 subtests passed in 8.03s",
+    "macos_sdk_pytest": "1057 passed, 3 skipped, 78 warnings, 142 subtests passed in 20.30s",
+    "linux_metrics_pytest": "391 passed, 13 warnings, 68 subtests passed in 8.45s",
+    "linux_sdk_pytest": "1058 passed, 2 skipped, 78 warnings, 142 subtests passed in 24.52s",
+    "ruff": "All checks passed; 4 files already formatted",
+    "pyright_clean_py312_full_repo": "0 errors, 0 warnings, 0 informations",
+    "pylint_changed_files": "9.98/10 (two R1732 hints on acquire(blocking=False) in export/__init__.py:_handle_fork; 0 warnings in other 3 files)",
+    "bandit": "0 findings",
+    "concurrency": {
+      "cases": 13,
+      "failures": 0,
+      "repeated_forks": {
+        "test": "repeated_forks",
+        "forks": 30,
+        "readers": 4,
+        "elapsed_s": 0.37,
+        "deadlocks": 0,
+        "failures": 0,
+        "lost_measurements": 0
+      }
+    },
+    "e2e_collector": {
+      "otelcol_version": "0.167.0",
+      "scenarios_passed": 7,
+      "scenarios_total": 7,
+      "http_failures": 0,
+      "zombies": 0
+    }
+  },
+  "paired_benchmark_3_rounds_alternating": {
+    "prev": {
+      "collect_us": {
+        "p50": 9.916,
+        "p95": 11.046,
+        "p99": 21.763,
+        "p99.5": 40.149,
+        "p100_max": 141.833
+      },
+      "collect_ops_per_s": 64664.2,
+      "mt8_counter_ops_per_s": 226726.9,
+      "startup_us": {
+        "p50": 177.292,
+        "p95": 351.727,
+        "p99": 490.321,
+        "p99.5": 634.078,
+        "p100_max": 777.834
+      },
+      "shutdown_us": {
+        "p50": 33.291,
+        "p95": 62.224,
+        "p99": 79.283,
+        "p99.5": 109.808,
+        "p100_max": 140.334
+      },
+      "fork_2r_ms": {
+        "p50": 3.361,
+        "p95": 4.267,
+        "p99": 6.433,
+        "p99.5": 6.565,
+        "p100_max": 6.696
+      },
+      "fork_8r_ms": {
+        "p50": 3.733,
+        "p95": 4.371,
+        "p99": 5.715,
+        "p99.5": 6.329,
+        "p100_max": 6.943
+      },
+      "avg_child_rss_2r_mb": 10.5,
+      "avg_child_rss_8r_mb": 10.79,
+      "total_bench_cpu_s": 0.817,
+      "fds_delta_max": 0,
+      "threads_post_shutdown_max": 1,
+      "zombies_total": 0
+    },
+    "final": {
+      "collect_us": {
+        "p50": 9.833,
+        "p95": 10.419,
+        "p99": 16.535,
+        "p99.5": 32.306,
+        "p100_max": 120.834
+      },
+      "collect_ops_per_s": 66154.2,
+      "mt8_counter_ops_per_s": 219036.1,
+      "startup_us": {
+        "p50": 166.375,
+        "p95": 280.87,
+        "p99": 310.92,
+        "p99.5": 560.647,
+        "p100_max": 810.375
+      },
+      "shutdown_us": {
+        "p50": 33.979,
+        "p95": 54.066,
+        "p99": 70.25,
+        "p99.5": 70.271,
+        "p100_max": 70.291
+      },
+      "fork_2r_ms": {
+        "p50": 3.431,
+        "p95": 4.403,
+        "p99": 5.807,
+        "p99.5": 6.409,
+        "p100_max": 7.011
+      },
+      "fork_8r_ms": {
+        "p50": 4.108,
+        "p95": 4.681,
+        "p99": 6.884,
+        "p99.5": 7.941,
+        "p100_max": 8.47
+      },
+      "avg_child_rss_2r_mb": 10.8,
+      "avg_child_rss_8r_mb": 11.14,
+      "total_bench_cpu_s": 0.821,
+      "fds_delta_max": 0,
+      "threads_post_shutdown_max": 1,
+      "zombies_total": 0
+    }
+  },
+  "limitations": [
+    "No pyproject.toml or dependency versions were changed; pip-audit was not re-run online in this step (prior run skipped 4 unpublished local workspace packages).",
+    "Pre-fork delta duplication (issue #6061) remains present identically on baseline and patched delta E2E runs (count=3).",
+    "Issue #3697 root cause remains unconfirmed; do not claim #3697 is fixed.",
+    "Inherited upstream shutdown fixes (PeriodicExportingMetricReader.shutdown and MeterProvider.shutdown) are kept logically separate and documented with a standalone diff."
+  ]
+}
