@@ -99,6 +99,22 @@ The full SDK run remains red. The same console exporter test failed on the basel
 
 Repository-wide type checking encountered two Python 3.15 standard-library template-string errors with Pyright 1.1.405. Multiprocess Pylint encountered a dill code-object compatibility error on that interpreter. The narrower checks above used the 3.12 target and single-process linting. Audit results reflect the advisory databases and installed packages at validation time. These runs did not include Linux CI or production traffic.
 
-The [console failure](../../../opentelemetry-sdk/tests/test_configurator.py) (`AttributeError: module 'opentelemetry.sdk.logs.export' has no attribute 'ConsoleLogRecordExporter'`) can be isolated with the pytest selector `TestImportExporters::test_console_exporters`. It failed identically on unmodified baseline `e525b59e3`.
+## Final Python 3.12 clean-environment gates & root-cause resolutions
+
+Running all gates in a fresh Python 3.12.13 virtual environment (`-c dev-requirements.txt`, editable workspace packages, `PATH` pointing to that venv's `bin/`) resolved every prior environment discrepancy without modifying any source code:
+
+| Gate | Command / Env | Result |
+| --- | --- | --- |
+| Repository-wide Pyright | `pyright --pythonpath <py312>/python` | **0 errors, 0 warnings, 0 informations** (`RC=0`) |
+| Full `pylint opentelemetry-sdk` | `pylint opentelemetry-sdk` (Python 3.12, default multiprocess) | **10.00/10** (`RC=0`) |
+| Full `opentelemetry-sdk/tests/metrics` | `pytest opentelemetry-sdk/tests/metrics -q` | **376 passed, 1 skipped, 3 warnings, 68 subtests passed in 7.34 s** (`RC=0`) |
+| Full `opentelemetry-sdk/tests` | `pytest opentelemetry-sdk/tests -q --tb=short` | **1,043 passed, 3 skipped, 68 warnings, 142 subtests passed in 20.51 s** (`RC=0`) |
+| Ruff lint & format (3 changed files) | `ruff check` / `ruff format --check` | **All checks passed; 3 files already formatted** |
+| Standalone `exit_probe.py` (baseline `e525b59e3`) | `python replay/exit_probe.py` | **`{"exitcode": 0, "child_vals": [42], "passed": true}`** |
+| Standalone `exit_probe.py` (hardened `d5a4f1fbc`) | `python replay/exit_probe.py` | **`{"exitcode": 0, "child_vals": [42], "passed": true}`** |
+
+- **Resolved `TestImportExporters::test_console_exporters` failure:** `opentelemetry-sdk/pyproject.toml` defines `console = "opentelemetry.sdk._logs.export:ConsoleLogRecordExporter"` (with `_logs`). The earlier cached `.tox/py312-test-opentelemetry-sdk` editable `.dist-info/entry_points.txt` still held the stale pre-rename value `opentelemetry.sdk.logs.export:ConsoleLogRecordExporter` (where the old directory only contains `__pycache__/`), causing both baseline and patched to fail identically inside that cached tox env. In a fresh Python 3.12 editable install, the entry point resolves cleanly and **all 1,043 SDK tests pass**.
+- **Resolved `exit_probe.py` discrepancy:** Both baseline and hardened deterministically export `[42]` with exit code `0`. The earlier aggregate harness returned `[]` solely because its `finally: shutil.rmtree(tmpdir)` executed inside the forked child before Python's `atexit` handler ran.
+- **Exact `test_time_align.py:131` skip reason:** `"test failing in CI when run in Windows"` (quoted verbatim from pytest output).
 
 **Security & dependency checks:** `bandit -q` reported **0 findings** across all severities on both modified production files. `pip-audit` reported **0 known CVEs** on both `.tox/py312-test-opentelemetry-sdk` and the isolated integration venv (initial pass; same dependency set carried forward). Manual inspection confirmed no credentials, headers, or environment secret values are logged, and no `type: ignore` comments were added.

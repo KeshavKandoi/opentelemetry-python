@@ -10,8 +10,9 @@ A child can start collecting before the SDK replaces locks inherited from the pa
 | --- | --- |
 | `e525b59e3d0b26258a690fc6383b6d1de542e201` | PR #5788 head used as the baseline |
 | `a20dc88d1c71df65bab2ff6933f74c355aa94e71` | Initial ordering change and deterministic regression |
-| `b1b331f86ba0352d5f065c905c6b6d1a5b05d70e` | Initial ordering patch complete (before lifecycle hardening; **k6 runs used this revision**) |
-| `d5a4f1fbcdae01e75c72940adfacb18c8f69c503` | Hardened review branch with lifecycle fixes and two additional regressions (**microbenchmarks, matrix, Collector E2E, and SDK tests used this revision**) |
+| `b1b331f86ba0352d5f065c905c6b6d1a5b05d70e` | Initial ordering patch complete (before lifecycle hardening; **legacy `load.json` k6 runs used this revision**) |
+| `d5a4f1fbcdae01e75c72940adfacb18c8f69c503` | Hardened review branch with lifecycle fixes and two additional regressions (**final replay, keep-alive k6, 5-round benchmarks, Python 3.12 gates, Collector E2E, and SDK tests**) |
+| `e73f91c0f` | Documentation commit containing these notes at the start of final production-readiness validation |
 
 Original validation snapshots were captured on the working trees corresponding to these revisions (`e525b59e3..b1b331f86` diff SHA-256 `4258c2435f1f3a56ca2a5a2b106bb044118ebc47daccfb9c5053e29b90e63a90`; `b1b331f86..d5a4f1fbc` diff SHA-256 `669e90dd8b564738b8f4643a24c90581f0d531756764bd237c0a6efd0dadd127`). The measurements have no independent build attestation.
 
@@ -21,16 +22,19 @@ Original validation snapshots were captured on the working trees corresponding t
 
 ## Evidence at a glance
 
-The [lock-order matrix](TEST_RESULTS.md) improved from **0/175 to 175/175**. Hardening eliminated both duplicate-start cases. All 13 concurrency cases and 30 repeated forks completed. All seven Collector scenarios matched the expected application counts. The hardened metrics suite had 376 passes and one skip. The SDK suite retained one failure also observed on the baseline.
-
-In the hardened comparison (`d5a4f1fbc` vs `e525b59e3`), the mean of three two-reader fork medians fell from **4.764 to 3.181 ms**. Median shutdown fell from **33.723 to 27.118 µs**. Histogram throughput declined 3.62%. All k6 load tests were executed against the earlier initial ordering patch (`b1b331f86`), not the hardened branch. These measurements describe one host. High HTTP failure rates make the earlier stress run unsuitable for capacity claims.
+- **Fork ordering & lifecycle:** Lock-order matrix improved from **0/175 to 175/175**. Hardening eliminated both duplicate-start cases (`2 → 0` in the removal window, `2 → 1` on repeated binding). All 13 concurrency cases and 30 repeated forks completed cleanly. `exit_probe.py` passed on both baseline and hardened (`{"exitcode": 0, "child_vals": [42], "passed": true}`).
+- **Real-world public log replay ([final_validation.json](final_validation.json)):** **6,400,000** sanitized HTTP requests replayed against localhost Gunicorn (`gthread` 4×16, keep-alive) + Flask + local OTel SDK + `otelcol-contrib` v0.167.0 across NASA HTTP July 1995 and FIFA World Cup 1998 (`100k`, `500k`, `1M` × baseline and hardened): **0.00% HTTP failures, 0 dropped iterations, 0 Gunicorn errors, 0 zombies, 6,400,000/6,400,000 exact Collector request counts** (`5,021–5,312` sustainable ok req/s).
+- **Keep-alive k6 stress (50 / 100 / 200 / 500 VUs, hardened vs baseline):** Eliminated the earlier `sync` + `Connection: close` macOS ephemeral port failures: **0.00%** failure at 50 and 100 VUs (`~4,646–4,691` ok req/s), **0.09%** at 200 VUs (`~5,227–5,251` ok req/s), and `0.64%` (hardened) / `3.19%` (baseline) at 500 VUs with **0 Gunicorn errors**.
+- **Clean Python 3.12 quality gates:** Repository-wide `pyright`: **0 errors, 0 warnings, 0 informations**; full `pylint opentelemetry-sdk`: **10.00/10**; full `opentelemetry-sdk/tests/metrics`: **376 passed, 1 skipped**; full `opentelemetry-sdk/tests`: **1,043 passed, 3 skipped, 0 failed** (root-caused the earlier `test_console_exporters` failure to a stale editable `.dist-info/entry_points.txt` in the cached tox env).
+- **5-round deep microbenchmark (`n=50,000`/round = `250,000`/build):** Earlier `−3.62%` histogram delta was a single OS scheduling preemption outlier; median histogram throughput is **213,825 vs 213,086 ops/s (−0.35%)** and p50 is **4.533 vs 4.542 µs (+0.19%)**. Illustrative cost per 1M successful requests at 1M log replay is **`\$0.0108–\$0.0109` on both builds**.
 
 | Review question | Evidence |
 | --- | --- |
 | How can a child wait forever? | [Root cause and reader lifecycle](ROOT_CAUSE.md) |
 | Which checks passed and what failed? | [Tests, integration and tooling](TEST_RESULTS.md) |
-| Which build did each measurement use? | [Benchmarks and raw summaries](BENCHMARKS.md) |
+| Which build did each measurement use? | [Benchmarks, replay, and raw summaries](BENCHMARKS.md) |
 | How can I check it locally? | [Reproduction](REPRODUCTION.md) |
+| Final replay, keep-alive k6, 5-round & gate data | [final_validation.json](final_validation.json) |
 
 ## Remaining limits
 

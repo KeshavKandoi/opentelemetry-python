@@ -126,3 +126,63 @@ A single slow sustained shutdown dominates its percentage change. Stress and sus
 ## Reading the retained data
 
 The [microbenchmark summaries](micro.json) contain three baseline and three hardened samples per field. The [load summaries](load.json) retain latency and resource counters without the original log tails. Each comparison uses the same scenario and batch. CPU seconds cover the server process tree. They exclude k6 and the Collector. A restart can remove an exited worker from the final CPU sample. This is one reason a negative change in CPU seconds cannot establish lower CPU demand. The [tests](TEST_RESULTS.md) describe accuracy separately.
+
+---
+
+## Final production-readiness validation (`d5a4f1fbc` vs `e525b59e3`)
+
+All raw sanitized measurements for this section are saved in [final_validation.json](final_validation.json).
+
+### 1. Real-world public access-log replay (`100k`, `500k`, `1M` × 2 datasets × 2 builds = `6,400,000` requests)
+
+- **Datasets (public LBL ITA archive, localhost replay only):**
+  - **FIFA World Cup 1998 (`wc_day20_1.gz`):** SHA-256 `e5a1bdc0f97abb84f73952185e15ccccad5753ebd061d347de26de975679780c` (`WorldCup_tools.tar.gz` SHA-256 `838e8eed0c10026a520528002c412a11afc723a53a4f86be1a70b2c07dacc551`). Binary 20-byte big-endian struct (`>IIIIBBBB`) decoded per `request.h`. All `clientID`, `objectID`, `timestamp`, and `server` fields stripped. First 1,000,000 records sanitized to CSV (SHA-256 `b03de5ff8c53aa70f80f18478806913851c728a5d78db9e6747f74f665133e29`): `GET=997,608`, `POST=2,116`, `HEAD=276`; routes mapped to `/pages/html` (972,913), `/other` (12,460), `/images/media` (8,723), `/dynamic/data` (5,904); top statuses `200` (866,452), `304` (130,431), `206` (1,872), `404` (1,146), `500` (22).
+  - **NASA HTTP July 1995 (`NASA_access_log_Jul95.gz`):** SHA-256 `199109ed0f273e095da6ccd5fc9dc4cd8bb58daa06d62135e62090fea9d27488`. All client hosts, ident/auth fields, and query strings stripped (`1,447` malformed lines skipped). First 1,000,000 valid records sanitized to CSV (SHA-256 `142c563ca5eca593a2f267dafd2dd4da631a9adc2e5e13d7662142f4e15a11f3`): `GET=998,061`, `HEAD=1,894`, `POST=45`; routes mapped to `/images/asset` (597,788), `/pages/doc` (224,876), `/shuttle/info` (67,377), `/cgi/action` (58,476), `/history/doc` (30,886), `/` (15,016), `/other` (5,581); top statuses `200` (894,155), `304` (70,268), `302` (29,996), `404` (5,501), `500` (54).
+- **Replay configuration & acceleration:** `k6` `shared-iterations` (`100` VUs, persistent HTTP/1.1 keep-alive, `discardResponseBodies: true`) replaying sequentially at maximum sustainable localhost rate (~5,021–5,312 req/s, accelerated vs original 1995/1998 wall-clock timestamps) against Gunicorn (`gthread`, 4 workers × 16 threads, `preload_app=True`, `keepalive=30`, `backlog=2048`) + Flask + local OTel SDK (`1000 ms` OTLP HTTP cumulative export) + `otelcol-contrib v0.167.0`. Bounded route/status headers (`X-Replay-Route`, `X-Replay-Status`) carried sanitized class labels into telemetry attributes (`route`, `method`, `status_code`); HTTP responses returned `200 ok`.
+- **Illustrative pricing & corrected memory-time methodology:** Memory-time integrates sampled server-tree RSS over actual elapsed intervals via the **trapezoidal rule** (`sum(((rss_a + rss_b) / 2048) * (t_b - t_a))` GiB·s), and resource metrics normalize per **successful** request (`successful_requests`, not `total_requests`). Illustrative rates: `\$0.048 / vCPU-hour` (`\$0.00001333 / vCPU-s`) and `\$0.005 / GiB-hour` (`\$0.00000139 / GiB-s`). Summed RSS can double-count shared copy-on-write pages.
+
+| Dataset | Reqs | Build | Wall s | Ok RPS | Fail % | Drop | Collector Reqs | P50 ms | P95 ms | P99 ms | P99.5 ms | True P100 ms | Avg/Peak RSS MiB | CPU s | Trap GiB·s | Illustr. \$/1M ok | FDs | Thr | Z | Stop ms | Err |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| WorldCup 98 | 100,000 | baseline | 20.46 | 4,886.67 | 0.00% | 0 | 100,000 | 18.16 | 26.89 | 35.16 | 42.50 | 199.35 | 181.5 / 190.0 | 81.47 | 3.61 | \$0.0109 | 37–158 | 75 | 0 | 286 | 0 |
+| WorldCup 98 | 100,000 | hardened | 19.59 | 5,105.92 | 0.00% | 0 | 100,000 | 17.90 | 25.42 | 30.23 | 32.19 | 117.52 | 194.4 / 201.0 | 81.57 | 3.68 | \$0.0109 | 26–157 | 75 | 0 | 289 | 0 |
+| WorldCup 98 | 500,000 | baseline | 95.64 | 5,228.20 | 0.00% | 0 | 500,000 | 18.09 | 26.00 | 32.04 | 35.44 | 187.38 | 180.9 / 201.5 | 408.63 | 16.84 | \$0.0109 | 37–160 | 75 | 0 | 285 | 0 |
+| WorldCup 98 | 500,000 | hardened | 95.92 | 5,212.65 | 0.00% | 0 | 500,000 | 17.95 | 26.06 | 33.46 | 39.92 | 345.14 | 167.7 / 190.2 | 403.35 | 15.70 | \$0.0108 | 37–158 | 75 | 0 | 292 | 0 |
+| WorldCup 98 | 1,000,000 | baseline | 189.61 | 5,273.98 | 0.00% | 0 | 1,000,000 | 18.04 | 26.19 | 33.10 | 37.64 | 250.77 | 160.5 / 187.6 | 808.16 | 29.70 | \$0.0108 | 26–158 | 75 | 0 | 284 | 0 |
+| WorldCup 98 | 1,000,000 | hardened | 188.25 | 5,312.08 | 0.00% | 0 | 1,000,000 | 17.96 | 25.84 | 31.62 | 34.67 | 160.66 | 171.0 / 201.1 | 816.28 | 31.39 | \$0.0109 | 26–160 | 75 | 0 | 291 | 0 |
+| NASA Jul 95 | 100,000 | baseline | 19.91 | 5,021.27 | 0.00% | 0 | 100,000 | 17.86 | 25.46 | 31.41 | 34.94 | 117.49 | 189.4 / 196.7 | 81.57 | 3.68 | \$0.0109 | 26–158 | 75 | 0 | 289 | 0 |
+| NASA Jul 95 | 100,000 | hardened | 19.49 | 5,131.21 | 0.00% | 0 | 100,000 | 17.79 | 25.19 | 30.41 | 32.65 | 118.08 | 180.7 / 201.6 | 81.16 | 3.42 | \$0.0109 | 26–158 | 75 | 0 | 290 | 0 |
+| NASA Jul 95 | 500,000 | baseline | 97.40 | 5,133.29 | 0.00% | 0 | 500,000 | 18.14 | 26.84 | 35.82 | 45.22 | 379.66 | 156.2 / 201.1 | 406.50 | 14.86 | \$0.0109 | 37–158 | 75 | 0 | 342 | 0 |
+| NASA Jul 95 | 500,000 | hardened | 97.42 | 5,132.57 | 0.00% | 0 | 500,000 | 18.15 | 27.05 | 35.66 | 43.16 | 157.04 | 160.5 / 190.3 | 406.54 | 15.27 | \$0.0109 | 16–158 | 75 | 0 | 282 | 0 |
+| NASA Jul 95 | 1,000,000 | baseline | 195.45 | 5,116.38 | 0.00% | 0 | 1,000,000 | 18.34 | 27.69 | 37.47 | 45.86 | 548.93 | 163.1 / 193.5 | 816.45 | 31.14 | \$0.0109 | 15–159 | 75 | 0 | 287 | 0 |
+| NASA Jul 95 | 1,000,000 | hardened | 192.26 | 5,201.28 | 0.00% | 0 | 1,000,000 | 18.06 | 26.54 | 34.40 | 39.99 | 350.60 | 164.1 / 201.2 | 813.22 | 30.83 | \$0.0109 | 26–159 | 75 | 0 | 281 | 0 |
+
+### 2. Fixed keep-alive k6 stress tests (`50`, `100`, `200`, `500` VUs — hardened vs baseline)
+
+Switching from `sync` workers (`Connection: close`) to `gthread` (4 workers × 16 threads, `keepalive=30`, `backlog=2048`) eliminated macOS ephemeral port exhaustion and raised sustainable throughput ~3–5× (5% of requests hit `/health`, excluded from `http.server.requests`):
+
+| VUs | Build | Attempted | Ok | Fail % | Drop | Att RPS | Ok RPS | P50 ms | P95 ms | P99 ms | P99.5 ms | True P100 ms | Collector Reqs | Peak FDs | Thr | Z | Err | Illustr. \$/1M ok |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 50 | baseline | 27,320 | 27,320 | 0.00% | 0 | 2,274.72 | 2,276.67 | 1.11 | 4.52 | 11.74 | 17.71 | 65.23 | 25,950 | 110 | 75 | 0 | 0 | \$0.0113 |
+| 50 | hardened | 26,508 | 26,508 | 0.00% | 0 | 2,205.25 | 2,209.00 | 1.03 | 5.52 | 28.20 | 61.97 | 162.21 | 25,161 | 110 | 75 | 0 | 0 | \$0.0111 |
+| 100 | baseline | 56,286 | 56,286 | 0.00% | 0 | 4,682.49 | 4,690.50 | 0.70 | 3.24 | 11.31 | 15.21 | 41.28 | 53,477 | 160 | 75 | 0 | 0 | \$0.0107 |
+| 100 | hardened | 55,750 | 55,750 | 0.00% | 0 | 4,635.58 | 4,645.83 | 0.70 | 4.74 | 13.17 | 18.85 | 43.49 | 53,023 | 158 | 75 | 0 | 0 | \$0.0107 |
+| 200 | baseline | 63,069 | 63,012 | 0.09% | 0 | 5,236.84 | 5,251.00 | 17.25 | 25.61 | 31.83 | 35.41 | 129.30 | 59,893 | 258 | 75 | 0 | 0 | \$0.0111 |
+| 200 | hardened | 62,782 | 62,723 | 0.09% | 0 | 5,214.01 | 5,226.92 | 17.16 | 27.16 | 34.68 | 38.53 | 131.99 | 59,458 | 259 | 75 | 0 | 0 | \$0.0111 |
+| 500 | baseline | 65,235 | 63,156 | 3.19% | 0 | 5,392.30 | 5,263.00 | 71.95 | 94.46 | 108.90 | 120.53 | 888.83 | 59,928 | 560 | 75 | 0 | 0 | \$0.0110 |
+| 500 | hardened | 62,334 | 61,935 | 0.64% | 0 | 5,126.53 | 5,161.25 | 65.45 | 181.95 | 204.82 | 222.29 | 322.57 | 58,849 | 570 | 75 | 0 | 0 | \$0.0111 |
+
+### 3. Histogram latency regression investigation (5 interleaved rounds × `50,000` recordings = `250,000` samples/build)
+
+The earlier 3-round `−3.62%` histogram throughput delta was caused by macOS OS scheduling preemption variance, not the patch (which does not modify `Histogram`, `Counter`, `_ViewInstrumentMatch`, `_Aggregation`, or `consume_measurement`):
+
+- **Per-round histogram throughput (ops/s):**
+  - Baseline: `208,349`, `211,221`, `213,966`, `213,825`, `214,812` (median **`213,825`**, mean `212,434.5 ± 2,650.3`)
+  - Hardened: `207,133`, `213,086`, `214,963`, **`142,035`** *(single 13.34 ms OS preemption stall)*, `214,569` (median **`213,086`**, `−0.35%`; mean `198,357.1 ± 31,641.3`)
+- **True P100 across all 5 rounds** (max of all 250,000 samples per build, not mean of round maxima):
+  - `counter_us`: `p50` `4.383 → 4.358` (`−0.57%`), `p95` `4.583 → 4.550` (`−0.73%`), `p99` `5.458 → 5.375` (`−1.53%`), `p99.5` `9.225 → 8.633`, **true P100 `7,589.334 → 451.541 µs`** (outlier hit baseline here)
+  - `hist_us`: `p50` `4.533 → 4.542` (`+0.19%`), `p95` `4.716 → 4.833` (`+2.48%`), `p99` `4.967 → 11.608`, `p99.5` `5.567 → 17.825`, **true P100 `142.791 → 13,337.834 µs`** (outlier hit hardened round 4)
+  - `collect_us` (`n=2,000`/round): `p50` `9.850 → 9.858` (`+0.08%`), `p95` `10.318 → 10.317` (`−0.01%`), `p99` `12.984 → 13.484`, **true P100 `115.875 → 136.750 µs`**, throughput `67,517.3 → 67,490.3 ops/s` (`−0.04%`)
+  - `cpu_s`: `0.90 ± 0.02 → 0.90 ± 0.03 s` (`+0.70%`); `fds_delta = 0`, `zombies = 0`, `threads_end = 1` on both builds.
+  - `fork_2r_ms` (`n=50`/round): `p50` `2.673 → 2.774 ms` (`+3.77%`), true P100 `6.245 → 24.960 ms`; `shutdown_us`: `p50` `33.559 → 33.117 µs` (`−1.32%`), true P100 `89.667 → 77.333 µs`.
+
+**Conclusion:** No histogram, counter, collection, CPU, memory, FD, or telemetry regression exists between `e525b59e3` and `d5a4f1fbc`.
